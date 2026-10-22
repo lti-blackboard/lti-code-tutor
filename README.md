@@ -68,7 +68,7 @@ ANTHROPIC_API_KEY=tu_clave
 
 Panel docente: por defecto queda abierto, sin usuario ni contraseña. Para exigir inicio de sesión, definir `PANEL_DOCENTE_ABIERTO=false` junto con `DOCENTE_USUARIO` y `DOCENTE_CLAVE` (las credenciales van solo en el servidor, nunca en el código). Si se exige inicio de sesión y faltan las credenciales, el panel queda cerrado.
 
-Variables opcionales: `DATABASE_URL` (PostgreSQL; sin ella se usa SQLite local), `MODELO_IA`, `RATE_LIMIT_MAX_CONSULTAS`, `RATE_LIMIT_VENTANA_MINUTOS`, `MAX_CARACTERES_CODIGO`, `MAX_CARACTERES_PREGUNTA`, `DOCENTE_SECRETO` (firma de las sesiones del docente; sin ella se genera una al iniciar el servidor), `LTI_CLIENT_ID`, `LTI_ISSUER`.
+Variables opcionales: `DATABASE_URL` (PostgreSQL; sin ella se usa SQLite local), `MODELO_IA`, `RATE_LIMIT_MAX_CONSULTAS`, `RATE_LIMIT_VENTANA_MINUTOS`, `MAX_CARACTERES_CODIGO`, `MAX_CARACTERES_PREGUNTA`, `DOCENTE_SECRETO` (firma de las sesiones del docente; sin ella se genera una al iniciar el servidor), `LTI_CLIENT_ID`, `LTI_ISSUER`, `CORS_ORIGENES` (orígenes autorizados para consultar el backend desde el navegador, separados por comas; por defecto, la aplicación en Vercel y el servidor local de Vite; los despliegues de vista previa de Vercel del mismo proyecto se aceptan siempre).
 
 La documentación interactiva de la API queda en `http://127.0.0.1:8000/docs`.
 
