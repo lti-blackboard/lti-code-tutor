@@ -93,3 +93,13 @@ Las sesiones que empiezan con `demo-` son ficticias y deben declararse como tale
 - Roberto Santos Ortiz Valenzuela
 - Luis Eduardo Briones Gajardo
 - Guillermo Enrique Villalón Pinto
+
+## Pruebas automatizadas
+
+El backend tiene 20 pruebas automatizadas en `backend/tests` (catálogo, ejecución de código con Judge0 simulado, validaciones del tutor, límite de consultas, acceso docente, gestión de ejercicios y CORS). Usan una base SQLite temporal y no llaman a Judge0 ni a la API de Claude.
+
+```
+cd backend
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest tests -v
+```
