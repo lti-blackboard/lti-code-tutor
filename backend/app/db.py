@@ -102,6 +102,45 @@ def init_db():
         )
         """
     )
+    # Modo de validación con usuarios (ver app/routers/validacion.py).
+    conn.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS validacion_participantes (
+            sesion_id TEXT PRIMARY KEY,
+            codigo TEXT NOT NULL,
+            apodo TEXT NOT NULL,
+            lenguaje TEXT NOT NULL,
+            ha_programado INTEGER NOT NULL,
+            respuestas TEXT,
+            iniciado_en TIMESTAMP DEFAULT {fecha_por_defecto},
+            terminado_en TIMESTAMP
+        )
+        """
+    )
+    conn.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS validacion_tareas (
+            sesion_id TEXT NOT NULL,
+            tarea INTEGER NOT NULL,
+            segundos INTEGER NOT NULL,
+            saltada INTEGER NOT NULL,
+            creado_en TIMESTAMP DEFAULT {fecha_por_defecto}
+        )
+        """
+    )
+    # Respuestas del tutor, solo de las sesiones de validación: permiten
+    # revisar si alguna vez entregó la solución.
+    conn.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS validacion_respuestas_tutor (
+            sesion_id TEXT NOT NULL,
+            ejercicio_id TEXT NOT NULL,
+            pregunta TEXT NOT NULL,
+            respuesta TEXT NOT NULL,
+            creado_en TIMESTAMP DEFAULT {fecha_por_defecto}
+        )
+        """
+    )
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS ejercicios (
@@ -203,6 +242,19 @@ def registrar_intento(
         VALUES (?, ?, ?, ?)
         """,
         (sesion_id, ejercicio_id, pregunta, int(pidio_respuesta_directa)),
+    )
+    conn.commit()
+    conn.close()
+
+
+def registrar_respuesta_validacion(
+    sesion_id: str, ejercicio_id: str, pregunta: str, respuesta: str
+):
+    conn = get_connection()
+    conn.execute(
+        "INSERT INTO validacion_respuestas_tutor (sesion_id, ejercicio_id, pregunta, respuesta) "
+        "VALUES (?, ?, ?, ?)",
+        (sesion_id, ejercicio_id, pregunta, respuesta),
     )
     conn.commit()
     conn.close()

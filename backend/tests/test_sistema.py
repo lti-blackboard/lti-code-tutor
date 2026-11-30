@@ -7,6 +7,7 @@ Ejecutar desde la carpeta backend con:
 """
 
 import app.auth as auth
+import app.db as db
 from app.db import registrar_intento
 from app.utils import salida_coincide, truncar_texto
 
@@ -181,3 +182,43 @@ def test_p19_cors_acepta_la_aplicacion(cliente):
 def test_p20_cors_rechaza_otros_sitios(cliente):
     for origen in ("https://sitio-ajeno.com", "https://lti-code-tutor-frontend.vercel.app.evil.com"):
         assert preflight(cliente, origen).headers.get("access-control-allow-origin") is None
+
+
+# --- Modo de validación con usuarios ----------------------------------------
+
+def _inicio(codigo, **cambios):
+    datos = {"codigo": codigo, "apodo": "Gato", "lenguaje": "python",
+             "ha_programado": False, "mayor_de_edad": True, "acepta": True}
+    datos.update(cambios)
+    return datos
+
+
+def test_p21_validacion_exige_consentimiento(cliente):
+    assert cliente.post("/validacion/inicio", json=_inicio("P90", acepta=False)).status_code == 400
+    assert cliente.post("/validacion/inicio", json=_inicio("P90", mayor_de_edad=False)).status_code == 400
+    assert cliente.post("/validacion/inicio", json=_inicio("X1")).status_code == 422
+
+
+def test_p22_validacion_flujo_completo(cliente):
+    sesion = cliente.post("/validacion/inicio", json=_inicio("P91")).json()["sesion_id"]
+    assert sesion.startswith("val-P91-")
+    tarea = {"sesion_id": sesion, "tarea": 1, "segundos": 42, "saltada": False}
+    assert cliente.post("/validacion/tarea", json=tarea).status_code == 200
+    assert cliente.post("/validacion/tarea", json=tarea).status_code == 200
+    encuesta = {"sesion_id": sesion, "respuestas": {"facil_uso": 5, "mejoraria": ""}}
+    assert cliente.post("/validacion/encuesta", json=encuesta).status_code == 200
+    # El enlace de un participante que terminó no se puede reutilizar.
+    assert cliente.post("/validacion/inicio", json=_inicio("P91")).status_code == 409
+    conn = db.get_connection()
+    total = conn.execute(
+        "SELECT COUNT(*) AS total FROM validacion_tareas WHERE sesion_id = ?", (sesion,)
+    ).fetchone()["total"]
+    conn.close()
+    assert total == 1
+
+
+def test_p23_validacion_rechaza_datos_invalidos(cliente):
+    sin_sesion = {"sesion_id": "no-existe", "tarea": 1, "segundos": 1}
+    assert cliente.post("/validacion/tarea", json=sin_sesion).status_code == 404
+    mala = {"sesion_id": "no-existe", "respuestas": {"facil_uso": 9}}
+    assert cliente.post("/validacion/encuesta", json=mala).status_code == 422

@@ -10,7 +10,7 @@ import os
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import health, lti, ai, ejercicios, sandbox, docente
+from app.routers import health, lti, ai, ejercicios, sandbox, docente, validacion
 from app import auth
 from app.db import init_db, cargar_catalogo_inicial
 from app.catalogo_ejercicios import CATALOGO_EJERCICIOS
@@ -51,6 +51,7 @@ app.include_router(lti.router, prefix="/lti", tags=["LTI"])
 app.include_router(ai.router, prefix="/ai", tags=["IA / Tutor"])
 app.include_router(ejercicios.router, prefix="/ejercicios", tags=["Ejercicios"])
 app.include_router(sandbox.router, prefix="/sandbox", tags=["Sandbox de ejecución"])
+app.include_router(validacion.router, prefix="/validacion", tags=["Validación con usuarios"])
 app.include_router(auth.router, prefix="/auth", tags=["Acceso docente"])
 app.include_router(
     docente.router,

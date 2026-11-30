@@ -1,10 +1,14 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import Validacion from './Validacion.jsx'
 import './styles.css'
+
+// El modo de validación solo se activa con un enlace del tipo ?p=P01.
+const codigo = (new URLSearchParams(window.location.search).get('p') || '').toUpperCase()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    {/^[PT]\d{2}$/.test(codigo) ? <Validacion codigo={codigo} /> : <App />}
   </React.StrictMode>,
 )

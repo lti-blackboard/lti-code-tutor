@@ -10,7 +10,27 @@ const API_BASE = import.meta.env.VITE_API_BASE || 'http://127.0.0.1:8000'
 // El sesion_id identifica al estudiante durante su sesión en el navegador.
 // Se genera una sola vez y se guarda en localStorage, para que el backend
 // pueda contar correctamente los intentos por ejercicio.
+// En el modo de validación la sesión la entrega el backend y reemplaza a la
+// del navegador mientras dura la prueba.
+let sesionValidacion = null
+export function fijarSesionValidacion(id) {
+  sesionValidacion = id
+}
+
+async function enviarValidacion(ruta, cuerpo) {
+  const respuesta = await fetch(`${API_BASE}/validacion/${ruta}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  })
+  return manejarRespuesta(respuesta)
+}
+export const iniciarValidacion = (datos) => enviarValidacion('inicio', datos)
+export const guardarTareaValidacion = (datos) => enviarValidacion('tarea', datos)
+export const guardarEncuestaValidacion = (datos) => enviarValidacion('encuesta', datos)
+
 export function obtenerSesionId() {
+  if (sesionValidacion) return sesionValidacion
   let sesionId = localStorage.getItem('sesion_id')
   if (!sesionId) {
     sesionId = crypto.randomUUID()

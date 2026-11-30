@@ -1687,3 +1687,17 @@ a { color: var(--ct-enlace); }
   .dp-kpi:hover { transform: none; }
 }
 .dp-leyenda-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+
+/* ---------- Modo de validación con usuarios ---------- */
+.ct-val { max-width: 720px; margin: 0 auto; padding: 28px 20px 56px; display: flex; flex-direction: column; gap: 14px; line-height: 1.5; }
+.ct-val h1, .ct-val p { margin: 0; }
+.ct-val fieldset { border: 1px solid var(--ct-borde); border-radius: 10px; background: var(--ct-blanco); display: flex; flex-wrap: wrap; gap: 18px; padding: 10px 14px; }
+.ct-val legend { font-weight: 700; padding: 0 4px; }
+.ct-val-campo { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.ct-val-campo input, .ct-val-campo textarea { font: inherit; font-weight: 400; padding: 10px; border: 2px solid var(--ct-negro); border-radius: 10px; }
+.ct-val .ct-btn { align-self: flex-start; }
+.ct-val-barra { background: var(--ct-blanco); border: 2px solid var(--ct-naranja); border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.ct-val-barra p, .ct-val-barra ol { margin: 0; }
+.ct-val-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ct-val-reloj { margin-left: auto; font-family: var(--ct-fuente-codigo); font-size: 18px; font-weight: 700; }
+.ct-val-error { background: #FDECEC; border: 1px solid #B3261E; border-radius: 10px; padding: 10px 14px; }

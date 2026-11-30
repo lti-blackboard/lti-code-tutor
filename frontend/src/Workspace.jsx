@@ -19,10 +19,11 @@ const ESTADO_EJECUCION = {
 
 // El borrador del código se guarda en este navegador, para que "Continuar"
 // retome el ejercicio donde quedó.
-const claveBorrador = (id) => `borrador:${id}`
-function leerBorrador(ejercicio) {
+// En validación, cada participante tiene sus propios borradores.
+const claveBorrador = (id, prefijo = '') => `borrador:${prefijo}${id}`
+function leerBorrador(ejercicio, prefijo) {
   try {
-    return localStorage.getItem(claveBorrador(ejercicio.id)) ?? ejercicio.codigo_base
+    return localStorage.getItem(claveBorrador(ejercicio.id, prefijo)) ?? ejercicio.codigo_base
   } catch {
     return ejercicio.codigo_base
   }
@@ -59,9 +60,9 @@ function calcularSugerencia(ejercicios, lenguaje, { nivel, tema }) {
   return null
 }
 
-export default function Workspace({ ejercicio, ejercicios, filtros, onVolver, onIr, onSugerencia }) {
+export default function Workspace({ ejercicio, ejercicios, filtros, onVolver, onIr, onSugerencia, validacion = null }) {
   const lenguaje = ejercicio.lenguaje
-  const [codigo, setCodigo] = useState(() => leerBorrador(ejercicio))
+  const [codigo, setCodigo] = useState(() => leerBorrador(ejercicio, validacion?.prefijo))
   const [avisoPegado, setAvisoPegado] = useState(false)
 
   // Consola: resultado real del sandbox y el código que lo produjo.
@@ -115,7 +116,7 @@ export default function Workspace({ ejercicio, ejercicios, filtros, onVolver, on
 
   useEffect(() => {
     try {
-      localStorage.setItem(claveBorrador(ejercicio.id), codigo)
+      localStorage.setItem(claveBorrador(ejercicio.id, validacion?.prefijo), codigo)
     } catch {
       /* sin almacenamiento disponible: no se guarda el borrador */
     }
@@ -226,13 +227,16 @@ export default function Workspace({ ejercicio, ejercicios, filtros, onVolver, on
 
   return (
     <div className="ct-ejercicio-pagina">
+      {validacion?.cabecera}
       <div className="ct-ejercicio-cabecera">
         <div className="ct-ejercicio-info">
           <div className="ct-ejercicio-migas">
-            <button type="button" className="ct-btn ct-btn-secundario ct-volver" onClick={onVolver}>
-              <FlechaIzquierda />
-              Volver a ejercicios
-            </button>
+            {!validacion && (
+              <button type="button" className="ct-btn ct-btn-secundario ct-volver" onClick={onVolver}>
+                <FlechaIzquierda />
+                Volver a ejercicios
+              </button>
+            )}
             <span className="ct-migas-texto">
               {NOMBRE_LENGUAJE[lenguaje]} <span aria-hidden="true">›</span> {nombreTema(ejercicio.tema)}
             </span>
@@ -256,7 +260,7 @@ export default function Workspace({ ejercicio, ejercicios, filtros, onVolver, on
           <p className="ct-ejercicio-enunciado">{ejercicio.enunciado}</p>
         </div>
 
-        {indice >= 0 && (
+        {!validacion && indice >= 0 && (
           <nav aria-label="Navegación entre ejercicios" className="ct-navegacion">
             <span className="ct-nav-posicion">Ejercicio {indice + 1} de {lista.length} · {grupo}</span>
             <div className="ct-nav-botones">

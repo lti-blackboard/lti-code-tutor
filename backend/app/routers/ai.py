@@ -48,6 +48,7 @@ from app.db import (
     contar_consultas_recientes,
     segundos_para_nueva_consulta,
     registrar_intento,
+    registrar_respuesta_validacion,
     obtener_ejercicio,
 )
 from app.logger import logger
@@ -434,6 +435,13 @@ def consultar_tutor(consulta: ConsultaTutor):
         consulta.pregunta,
         consulta.quiere_respuesta_directa,
     )
+    if consulta.sesion_id.startswith("val-"):
+        try:
+            registrar_respuesta_validacion(
+                consulta.sesion_id, consulta.ejercicio_id, consulta.pregunta, respuesta_texto
+            )
+        except Exception as error:
+            logger.error(f"No se pudo guardar la respuesta de validación: {repr(error)}")
 
     return {
         "respuesta": respuesta_texto,
