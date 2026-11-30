@@ -146,6 +146,7 @@ export default function Workspace({ ejercicio, ejercicios, filtros, onVolver, on
       const r = await ejecutarCodigo({ codigo: codigoActual, lenguaje, ejercicioId: ejercicio.id })
       setResultado(r)
       setCodigoEjecutado(codigoActual)
+      if (r.resuelto) validacion?.onResuelto()
     } catch (err) {
       setErrorEjecucion(err.message)
     } finally {

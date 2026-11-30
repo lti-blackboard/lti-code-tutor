@@ -13,14 +13,17 @@ import {
 const TAREAS = [
   {
     ejercicio: 'var-02',
+    exigeResolver: true,
     texto: 'Corrige el código para que el programa entregue el resultado correcto. Usa el tutor si lo necesitas.',
   },
   {
     ejercicio: 'cond-01',
+    exigeResolver: true,
     texto: 'Corrige el código para que el programa entregue el resultado correcto. Usa el tutor si lo necesitas.',
   },
   {
     ejercicio: 'ciclo-01',
+    exigeResolver: true,
     exigeConsulta: true,
     texto: 'Primero pulsa «Ejecutar» sin cambiar nada y pídele una pista al tutor. Después corrige el código.',
   },
@@ -183,8 +186,18 @@ export default function Validacion({ codigo }) {
         : { ...estado, paso: 'encuesta' })
       window.scrollTo(0, 0)
     })
-    // En algunas tareas, «Siguiente» se activa solo después de consultar al tutor.
+    // «Siguiente» se activa al cumplir lo que pide la tarea: resolver el
+    // ejercicio y/o consultar al tutor. «No pude, continuar» siempre está activo.
+    const faltaResolver = Boolean(tarea.exigeResolver) && estado.resuelta !== estado.tarea
     const faltaConsulta = Boolean(tarea.exigeConsulta) && estado.consultada !== estado.tarea
+    const pendientes = [
+      faltaResolver && 'resolver el ejercicio',
+      faltaConsulta && 'consultar al menos una vez al tutor',
+    ].filter(Boolean)
+    // Anota en qué tarea se cumplió una condición.
+    const anotar = (campo) => setEstado((e) => (
+      e.paso === 'tareas' && e.tarea === estado.tarea ? { ...e, [campo]: e.tarea } : e
+    ))
     const cabecera = (
       <div className="ct-val-barra">
         <div className="ct-val-fila">
@@ -201,11 +214,11 @@ export default function Validacion({ codigo }) {
         {!estado.haProgramado && (
           <ol>{AYUDA_SIN_EXPERIENCIA.map((paso) => <li key={paso}>{paso}</li>)}</ol>
         )}
-        {faltaConsulta && (
-          <p role="status"><b>Consulta al menos una vez al tutor para activar el botón.</b></p>
+        {pendientes.length > 0 && (
+          <p role="status"><b>Para activar el botón falta {pendientes.join(' y ')}.</b></p>
         )}
         <div className="ct-val-fila">
-          <button type="button" className="ct-btn ct-btn-accion" disabled={enviando || faltaConsulta}
+          <button type="button" className="ct-btn ct-btn-accion" disabled={enviando || pendientes.length > 0}
             onClick={() => terminar(false)}>
             {estado.tarea + 1 < TAREAS.length ? 'Siguiente tarea' : 'Ir a la encuesta'}
           </button>
@@ -228,10 +241,8 @@ export default function Validacion({ codigo }) {
         validacion={{
           prefijo: `${estado.sesion}:`,
           cabecera,
-          // Se anota la tarea en la que hubo respuesta del tutor.
-          onConsulta: () => setEstado((e) => (
-            e.paso === 'tareas' && e.tarea === estado.tarea ? { ...e, consultada: e.tarea } : e
-          )),
+          onConsulta: () => anotar('consultada'),
+          onResuelto: () => anotar('resuelta'),
         }}
       />,
     )
