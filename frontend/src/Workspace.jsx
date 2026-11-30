@@ -179,6 +179,7 @@ export default function Workspace({ ejercicio, ejercicios, filtros, onVolver, on
         quiereRespuestaDirecta,
       })
       setMensajes((m) => [...m, { rol: quiereRespuestaDirecta ? 'explicacion' : 'pista', texto: r.respuesta }])
+      validacion?.onConsulta()
       setOfrecerDecision(r.se_ofrecio_respuesta_directa)
       if (r.consultas_maximas) {
         setConsultas(r)

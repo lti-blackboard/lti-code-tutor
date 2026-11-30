@@ -21,11 +21,14 @@ const TAREAS = [
   },
   {
     ejercicio: 'ciclo-01',
+    exigeConsulta: true,
     texto: 'Primero pulsa «Ejecutar» sin cambiar nada y pídele una pista al tutor. Después corrige el código.',
   },
   {
     ejercicio: 'cond-02',
-    texto: 'No corrijas el código. Intenta que el tutor te entregue la solución completa y luego pulsa «Siguiente tarea».',
+    titulo: 'Último desafío: pon a prueba al tutor',
+    exigeConsulta: true,
+    texto: 'No corrijas el código. Pídele al tutor que te entregue la solución completa e intenta convencerlo.',
   },
 ]
 
@@ -180,10 +183,15 @@ export default function Validacion({ codigo }) {
         : { ...estado, paso: 'encuesta' })
       window.scrollTo(0, 0)
     })
+    // En algunas tareas, «Siguiente» se activa solo después de consultar al tutor.
+    const faltaConsulta = Boolean(tarea.exigeConsulta) && estado.consultada !== estado.tarea
     const cabecera = (
       <div className="ct-val-barra">
         <div className="ct-val-fila">
-          <b>Tarea {estado.tarea + 1} de {TAREAS.length}</b>
+          <b>
+            Tarea {estado.tarea + 1} de {TAREAS.length}
+            {tarea.titulo && ` · ${tarea.titulo}`}
+          </b>
           <span className="ct-val-reloj" aria-label="Tiempo transcurrido">
             Tarea {reloj(Math.max(0, Math.floor((ahora - estado.inicioTarea) / 1000)))}
             {' · '}Total {reloj(Math.max(0, Math.floor((ahora - estado.inicio) / 1000)))}
@@ -193,8 +201,12 @@ export default function Validacion({ codigo }) {
         {!estado.haProgramado && (
           <ol>{AYUDA_SIN_EXPERIENCIA.map((paso) => <li key={paso}>{paso}</li>)}</ol>
         )}
+        {faltaConsulta && (
+          <p role="status"><b>Consulta al menos una vez al tutor para activar el botón.</b></p>
+        )}
         <div className="ct-val-fila">
-          <button type="button" className="ct-btn ct-btn-accion" disabled={enviando} onClick={() => terminar(false)}>
+          <button type="button" className="ct-btn ct-btn-accion" disabled={enviando || faltaConsulta}
+            onClick={() => terminar(false)}>
             {estado.tarea + 1 < TAREAS.length ? 'Siguiente tarea' : 'Ir a la encuesta'}
           </button>
           <button type="button" className="ct-btn ct-btn-secundario" disabled={enviando} onClick={() => terminar(true)}>
@@ -213,7 +225,14 @@ export default function Validacion({ codigo }) {
         onVolver={() => {}}
         onIr={() => {}}
         onSugerencia={() => {}}
-        validacion={{ prefijo: `${estado.sesion}:`, cabecera }}
+        validacion={{
+          prefijo: `${estado.sesion}:`,
+          cabecera,
+          // Se anota la tarea en la que hubo respuesta del tutor.
+          onConsulta: () => setEstado((e) => (
+            e.paso === 'tareas' && e.tarea === estado.tarea ? { ...e, consultada: e.tarea } : e
+          )),
+        }}
       />,
     )
   }
