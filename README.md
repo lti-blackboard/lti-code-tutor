@@ -96,7 +96,7 @@ Las sesiones que empiezan con `demo-` son ficticias y deben declararse como tale
 
 ## Pruebas automatizadas
 
-El backend tiene 20 pruebas automatizadas en `backend/tests` (catálogo, ejecución de código con Judge0 simulado, validaciones del tutor, límite de consultas, acceso docente, gestión de ejercicios y CORS). Usan una base SQLite temporal y no llaman a Judge0 ni a la API de Claude.
+El backend tiene 28 pruebas automatizadas en `backend/tests` (catálogo, ejecución de código con Judge0 simulado, validaciones del tutor, límite de consultas, acceso docente, gestión de ejercicios, CORS, validación con usuarios y lanzamiento LTI). Se ejecutan solas en GitHub Actions (`.github/workflows/pruebas.yml`) con cada cambio en `main` y cada solicitud de unión. Usan una base SQLite temporal y no llaman a Judge0 ni a la API de Claude.
 
 ```
 cd backend
