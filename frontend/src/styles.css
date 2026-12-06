@@ -1701,3 +1701,6 @@ a { color: var(--ct-enlace); }
 .ct-val-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ct-val-reloj { margin-left: auto; font-family: var(--ct-fuente-codigo); font-size: 18px; font-weight: 700; }
 .ct-val-error { background: #FDECEC; border: 1px solid #B3261E; border-radius: 10px; padding: 10px 14px; }
+
+/* Aviso de sesión iniciada desde una plataforma LTI */
+.ct-lti-banner { background: var(--ct-verde-fondo); color: var(--ct-verde); border-bottom: 1px solid var(--ct-verde); padding: 8px 32px; font-size: 14px; font-weight: 700; }

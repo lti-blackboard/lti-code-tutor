@@ -141,6 +141,16 @@ def init_db():
         )
         """
     )
+    # Estados del inicio de sesión LTI (state y nonce de un solo uso).
+    conn.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS lti_estados (
+            state TEXT PRIMARY KEY,
+            nonce TEXT NOT NULL,
+            creado_en TIMESTAMP DEFAULT {fecha_por_defecto}
+        )
+        """
+    )
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS ejercicios (

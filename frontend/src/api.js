@@ -25,6 +25,15 @@ async function enviarValidacion(ruta, cuerpo) {
   })
   return manejarRespuesta(respuesta)
 }
+// Entrada desde una plataforma LTI: canjea el token del lanzamiento por la
+// sesión anónima y el rol, y deja esa sesión activa.
+export async function canjearEntradaLti(token) {
+  const params = new URLSearchParams({ token })
+  const r = await manejarRespuesta(await fetch(`${API_BASE}/lti/sesion?${params}`))
+  fijarSesionValidacion(r.sesion_id)
+  return r
+}
+
 export const iniciarValidacion = (datos) => enviarValidacion('inicio', datos)
 export const guardarTareaValidacion = (datos) => enviarValidacion('tarea', datos)
 export const guardarEncuestaValidacion = (datos) => enviarValidacion('encuesta', datos)

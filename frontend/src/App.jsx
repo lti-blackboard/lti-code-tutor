@@ -6,6 +6,7 @@ import PasoEjercicios from './PasoEjercicios.jsx'
 import Workspace from './Workspace.jsx'
 import PanelDocente from './PanelDocente.jsx'
 import {
+  canjearEntradaLti,
   guardarTokenDocente,
   listarEjercicios,
   obtenerPanelAbierto,
@@ -15,9 +16,21 @@ import {
 
 const FILTROS_VACIOS = { nivel: null, tema: null }
 
-export default function App() {
+export default function App({ ltiToken = null }) {
   // 'lenguaje' (Paso 1) | 'ejercicios' (Paso 2) | 'workspace' | 'docente'
   const [vista, setVista] = useState('lenguaje')
+  // Entrada desde una plataforma LTI: null = no aplica; 'cargando' | 'error' | { rol }.
+  const [lti, setLti] = useState(ltiToken ? 'cargando' : null)
+  useEffect(() => {
+    if (!ltiToken) return
+    canjearEntradaLti(ltiToken)
+      .then((r) => {
+        setLti({ rol: r.rol })
+        if (r.rol === 'docente') setVista('docente')
+      })
+      .catch(() => setLti('error'))
+      .finally(() => window.history.replaceState({}, '', window.location.pathname))
+  }, [ltiToken])
   const [lenguaje, setLenguaje] = useState(null)
   // Los filtros del Paso 2 se guardan aquí para conservarlos al volver de un
   // ejercicio (y para la navegación Anterior/Siguiente).
@@ -101,7 +114,15 @@ export default function App() {
   }
 
   let contenido
-  if (vista === 'workspace' && ejercicioSeleccionado) {
+  if (lti === 'cargando') {
+    contenido = <p className="ct-aviso-carga" role="status">Conectando con la plataforma…</p>
+  } else if (lti === 'error') {
+    contenido = (
+      <p className="ct-aviso-carga" role="alert">
+        La entrada desde la plataforma venció o no es válida. Vuelve a abrir la herramienta desde el curso.
+      </p>
+    )
+  } else if (vista === 'workspace' && ejercicioSeleccionado) {
     contenido = (
       <Workspace
         key={ejercicioSeleccionado.id}
@@ -182,6 +203,11 @@ export default function App() {
         acciones={acciones}
         etiqueta={vista === 'docente' ? 'Vista docente' : null}
       />
+      {lti && lti.rol && (
+        <div className="ct-lti-banner" role="status">
+          Sesión iniciada desde la plataforma LTI · rol: {lti.rol} · identidad anónima
+        </div>
+      )}
       <main className="ct-contenido">{contenido}</main>
       <Pie />
     </div>

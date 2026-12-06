@@ -222,3 +222,109 @@ def test_p23_validacion_rechaza_datos_invalidos(cliente):
     assert cliente.post("/validacion/tarea", json=sin_sesion).status_code == 404
     mala = {"sesion_id": "no-existe", "respuestas": {"facil_uso": 9}}
     assert cliente.post("/validacion/encuesta", json=mala).status_code == 422
+
+
+# --- LTI 1.3 con una plataforma simulada ------------------------------------
+
+import json as _json
+import time as _time
+from urllib.parse import parse_qs, urlparse
+
+import jwt as _jwt
+from cryptography.hazmat.primitives.asymmetric import rsa as _rsa
+
+import app.routers.lti as lti
+
+_CLAIM = "https://purl.imsglobal.org/spec/lti/claim/"
+_LLAVE_PLATAFORMA = _rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+def _configurar_lti(monkeypatch):
+    for k, v in {
+        "LTI_ISSUER": "https://plataforma.prueba", "LTI_CLIENT_ID": "cliente-1",
+        "LTI_DEPLOYMENT_ID": "dep-1", "LTI_AUTH_URL": "https://plataforma.prueba/auth",
+        "LTI_JWKS_URL": "https://plataforma.prueba/jwks", "FRONTEND_URL": "https://app.prueba",
+    }.items():
+        monkeypatch.setenv(k, v)
+    jwk = _json.loads(_jwt.algorithms.RSAAlgorithm.to_jwk(_LLAVE_PLATAFORMA.public_key()))
+    jwk.update({"kid": "k1", "alg": "RS256", "use": "sig"})
+    monkeypatch.setattr(lti, "_llaves_plataforma", lambda url: {"keys": [jwk]})
+
+
+def _iniciar(cliente):
+    r = cliente.get("/lti/login", params={"iss": "https://plataforma.prueba", "login_hint": "h1",
+                                           "client_id": "cliente-1", "lti_message_hint": "m1"},
+                    follow_redirects=False)
+    assert r.status_code == 302
+    return {k: v[0] for k, v in parse_qs(urlparse(r.headers["location"]).query).items()}
+
+
+def _token(nonce_valor, **cambios):
+    carga = {
+        "iss": "https://plataforma.prueba", "aud": "cliente-1", "sub": "usuario-77",
+        "iat": int(_time.time()), "exp": int(_time.time()) + 300, "nonce": nonce_valor,
+        _CLAIM + "message_type": "LtiResourceLinkRequest", _CLAIM + "version": "1.3.0",
+        _CLAIM + "deployment_id": "dep-1",
+        _CLAIM + "roles": ["http://purl.imsglobal.org/vocab/lis/v2/membership#Learner"],
+        "name": "Nombre Real", "email": "real@correo.cl",
+    }
+    carga.update(cambios)
+    return _jwt.encode(carga, _LLAVE_PLATAFORMA, algorithm="RS256", headers={"kid": "k1"})
+
+
+def test_p24_lti_jwks_publica_llave(cliente):
+    llaves = cliente.get("/lti/jwks").json()["keys"]
+    assert llaves and llaves[0]["kty"] == "RSA" and "d" not in llaves[0]
+
+
+def test_p25_lti_login_redirige_a_la_plataforma(cliente, monkeypatch):
+    _configurar_lti(monkeypatch)
+    q = _iniciar(cliente)
+    assert q["client_id"] == "cliente-1" and q["state"] and q["nonce"] and q["response_mode"] == "form_post"
+    mala = cliente.get("/lti/login", params={"iss": "https://otro", "login_hint": "h"}, follow_redirects=False)
+    assert mala.status_code == 400
+
+
+def test_p26_lti_lanzamiento_entrega_identidad_anonima(cliente, monkeypatch):
+    _configurar_lti(monkeypatch)
+    q = _iniciar(cliente)
+    r = cliente.post("/lti/launch", data={"id_token": _token(q["nonce"]), "state": q["state"]},
+                     follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("https://app.prueba/?lti=")
+    entrada = parse_qs(urlparse(r.headers["location"]).query)["lti"][0]
+    datos = cliente.get("/lti/sesion", params={"token": entrada}).json()
+    assert datos["rol"] == "estudiante" and datos["sesion_id"].startswith("lti-")
+    assert "usuario-77" not in datos["sesion_id"] and "Nombre" not in r.headers["location"]
+    # El state es de un solo uso.
+    again = cliente.post("/lti/launch", data={"id_token": _token(q["nonce"]), "state": q["state"]})
+    assert again.status_code == 401
+
+
+def test_p27_lti_rol_docente(cliente, monkeypatch):
+    _configurar_lti(monkeypatch)
+    q = _iniciar(cliente)
+    rol = ["http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor"]
+    r = cliente.post("/lti/launch", data={"id_token": _token(q["nonce"], **{_CLAIM + "roles": rol}),
+                                          "state": q["state"]}, follow_redirects=False)
+    entrada = parse_qs(urlparse(r.headers["location"]).query)["lti"][0]
+    assert cliente.get("/lti/sesion", params={"token": entrada}).json()["rol"] == "docente"
+
+
+def test_p28_lti_rechaza_tokens_invalidos(cliente, monkeypatch):
+    _configurar_lti(monkeypatch)
+    casos = [
+        {"nonce": "otro"}, {"aud": "otro-cliente"}, {"iss": "https://falso"},
+        {"exp": int(_time.time()) - 600}, {_CLAIM + "deployment_id": "otro"},
+        {_CLAIM + "message_type": "LtiDeepLinkingRequest"},
+    ]
+    for cambios in casos:
+        q = _iniciar(cliente)
+        r = cliente.post("/lti/launch", data={"id_token": _token(q["nonce"], **cambios), "state": q["state"]})
+        assert r.status_code in (400, 401), cambios
+    # Firma de otra llave.
+    q = _iniciar(cliente)
+    falso = _jwt.encode({"iss": "https://plataforma.prueba"}, _rsa.generate_private_key(public_exponent=65537, key_size=2048),
+                        algorithm="RS256", headers={"kid": "k1"})
+    assert cliente.post("/lti/launch", data={"id_token": falso, "state": q["state"]}).status_code == 401
+    assert cliente.post("/lti/launch", data={"id_token": "x", "state": "inexistente"}).status_code == 401
+    assert cliente.get("/lti/sesion", params={"token": "x.y"}).status_code == 401
