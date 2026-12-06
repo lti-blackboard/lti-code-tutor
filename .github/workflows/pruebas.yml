@@ -1,0 +1,29 @@
+name: Pruebas del backend
+
+# Ejecuta las pruebas automatizadas en cada cambio publicado y en cada
+# solicitud de unión. No usa claves reales: las pruebas simulan Judge0 y
+# no llaman a la API de Claude.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Ejecutar pruebas
+        run: python -m pytest tests -v
